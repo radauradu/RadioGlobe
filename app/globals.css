@@ -698,6 +698,13 @@ button {
   position: relative;
   z-index: 3;
   box-shadow: 0 6px 18px rgba(0, 0, 0, 0.28);
+  outline: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.play:focus,
+.play:focus-visible {
+  outline: none;
 }
 
 .play:hover:not(:disabled) {
@@ -904,7 +911,525 @@ button {
   opacity: 0.88;
 }
 
+/* Space-station window: a dark satin wall panel with a machined opening,
+   plus a console that rises from the sill to hold the media player. */
+:root {
+  --sw-hull: clamp(18px, 2.4vmin, 30px);
+  --sw-radius: clamp(22px, 3.2vmin, 40px);
+  --sw-chamfer: clamp(3px, 0.45vmin, 5px);
+  --sw-seal: clamp(3px, 0.4vmin, 5px);
+  --sw-edge: calc(var(--sw-chamfer) + var(--sw-seal));
+  --sw-bleed: calc(var(--sw-hull) + var(--sw-radius));
+
+  --sw-metal: #23262b;
+  --sw-metal-lit: #2e3238;
+  --sw-lip-color: #bba78f;
+  --sw-chamfer-color: #655d54;
+  --sw-seal-color: #050607;
+  --sw-grain: url("/hull-metal.jpg");
+  --sw-grain-size: 1400px;
+
+  --glass-earth: radial-gradient(
+    ellipse 88% 38% at 50% 104%,
+    rgba(255, 168, 84, 0.28),
+    rgba(255, 140, 64, 0.08) 40%,
+    rgba(255, 140, 64, 0) 76%
+  );
+  --glass-sky: radial-gradient(
+    ellipse 62% 18% at 50% -3%,
+    rgba(120, 160, 225, 0.32),
+    rgba(120, 160, 225, 0) 70%
+  );
+  --glass-rim-warm: rgba(255, 222, 176, 0.92);
+  --glass-rim-cool: rgba(176, 204, 238, 0.45);
+  --glass-rim-glow: rgba(255, 186, 112, 0.22);
+
+  --sw-pane-inset: clamp(5px, 0.8vmin, 9px);
+
+  --dock-pad: 14px;
+  --dock-radius: 52px;
+  --dock-fillet: clamp(10px, 1.4vmin, 16px);
+}
+
+.station-window {
+  position: absolute;
+  inset: 0;
+  z-index: 4;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.sw-ring {
+  position: absolute;
+  -webkit-mask:
+    linear-gradient(#000 0 0) content-box,
+    linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask:
+    linear-gradient(#000 0 0) content-box,
+    linear-gradient(#000 0 0);
+  mask-composite: exclude;
+}
+
+/* Brushed steel, shared by the wall, the console and the curved joins so the
+   scratches continue across the seam. Fixed attachment pins every piece to
+   the same spot on the screen. The tint sits over the photo to flatten the
+   lighting baked into it. */
+.sw-wall,
+.console-dock-body::before,
+.console-dock-fillet::after {
+  background-color: var(--sw-metal);
+  background-image:
+    radial-gradient(
+      ellipse 88% 52% at 50% 100%,
+      rgba(255, 186, 120, 0.1),
+      rgba(255, 186, 120, 0) 68%
+    ),
+    linear-gradient(
+      180deg,
+      rgba(12, 14, 18, 0.26) 0%,
+      rgba(28, 31, 36, 0.06) 100%
+    ),
+    var(--sw-grain);
+  background-repeat: no-repeat;
+  /* One sheet, tall enough for the viewport. A second tile was starting
+     under the player and reading as a different piece of metal. */
+  background-size: auto, auto, auto calc(100dvh + 8px);
+  background-attachment: fixed;
+  background-position: center top;
+}
+
+/* Wall panel. It bleeds past the screen so the wall fills the corners, and
+   it falls into shadow away from the light coming through the opening. */
+.sw-wall {
+  inset: calc(-1 * var(--sw-bleed));
+  padding: calc(var(--sw-hull) + var(--sw-bleed));
+  border-radius: calc(var(--sw-radius) + var(--sw-hull) + var(--sw-bleed));
+  /* The shadow fades out before the opening so the console, which sits on
+     top in the same tone, meets the wall without a seam. */
+  box-shadow: inset 0 0 calc(var(--sw-hull) * 0.75) var(--sw-bleed)
+    rgba(0, 0, 0, 0.7);
+}
+
+/* Crisp machined edge catching the light. */
+.sw-lip {
+  inset: calc(var(--sw-hull) - 1px);
+  padding: 1px;
+  border-radius: calc(var(--sw-radius) + 1px);
+  background: linear-gradient(180deg, #121417 0%, #6f767f 55%, #9a8d7c 100%);
+}
+
+/* Bevel into the opening: shadowed above, lit from below. */
+.sw-chamfer {
+  inset: var(--sw-hull);
+  padding: var(--sw-chamfer);
+  border-radius: var(--sw-radius);
+  background: linear-gradient(
+    180deg,
+    #07080a 0%,
+    #1a1e23 42%,
+    #4e555d 78%,
+    #5e5852 100%
+  );
+}
+
+/* Black seal holding the pane. */
+.sw-seal {
+  inset: calc(var(--sw-hull) + var(--sw-chamfer));
+  padding: var(--sw-seal);
+  border-radius: calc(var(--sw-radius) - var(--sw-chamfer));
+  background: var(--sw-seal-color);
+}
+
+/* The pane's depth: shade pooling where the glass meets the seal. */
+.sw-glass {
+  position: absolute;
+  inset: calc(var(--sw-hull) + var(--sw-edge));
+  border-radius: calc(var(--sw-radius) - var(--sw-edge));
+  box-shadow:
+    inset 0 0 calc(var(--sw-hull) * 1.1) rgba(0, 0, 0, 0.42),
+    inset 0 0 4px rgba(0, 0, 0, 0.6);
+}
+
+/* Light on the glass. Screen blending only ever adds light to the scene
+   behind it, the way a reflection does, so the globe never turns gray. It
+   has to sit outside .station-window, whose stacking context would blend
+   it against the frame alone. */
+.sw-light {
+  position: absolute;
+  inset: calc(var(--sw-hull) + var(--sw-edge));
+  z-index: 4;
+  overflow: hidden;
+  border-radius: calc(var(--sw-radius) - var(--sw-edge));
+  pointer-events: none;
+  mix-blend-mode: screen;
+  /* Earthlight: a warm glow rising off the bottom rim, cool skylight on top,
+     and thin bright edges where light runs through the glass. */
+  background: var(--glass-earth), var(--glass-sky);
+  box-shadow:
+    inset 0 -1px 0 var(--glass-rim-warm),
+    inset 0 -6px 14px -4px var(--glass-rim-glow),
+    inset 0 1px 0 var(--glass-rim-cool),
+    inset 1px 0 0 rgba(220, 228, 240, 0.2),
+    inset -1px 0 0 rgba(220, 228, 240, 0.2);
+}
+
+.sw-light > div {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+}
+
+/* Faint film and fingerprints, visible only where the light catches them. */
+.sw-smudge {
+  opacity: 0.14;
+  background: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='1200' height='1200'><filter id='s'><feTurbulence type='fractalNoise' baseFrequency='.008' numOctaves='5' seed='7'/><feColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 3 0 0 0 -1.62'/></filter><rect width='100%25' height='100%25' filter='url(%23s)'/></svg>")
+    center / cover no-repeat;
+  -webkit-mask: radial-gradient(
+    ellipse 95% 38% at 50% 100%,
+    #000 10%,
+    transparent 100%
+  );
+  mask: radial-gradient(
+    ellipse 95% 38% at 50% 100%,
+    #000 10%,
+    transparent 100%
+  );
+}
+
+/* Reflection of the cabin: a soft broad band with a crisp trailing edge,
+   then a thin second reflection from the inner pane. It fades out toward
+   the middle so it reads as glare on the corner of the glass. */
+.sw-glare {
+  background:
+    linear-gradient(
+      116deg,
+      rgba(255, 255, 255, 0) 4%,
+      rgba(255, 255, 255, 0.11) 13%,
+      rgba(255, 255, 255, 0.19) 23%,
+      rgba(255, 255, 255, 0.02) 23.6%,
+      rgba(255, 255, 255, 0) 27%
+    ),
+    linear-gradient(
+      116deg,
+      rgba(255, 255, 255, 0) 29.5%,
+      rgba(255, 255, 255, 0.12) 30.4%,
+      rgba(255, 255, 255, 0) 31.6%
+    );
+  -webkit-mask: radial-gradient(
+    ellipse 80% 75% at 8% 0%,
+    #000 20%,
+    rgba(0, 0, 0, 0.4) 55%,
+    transparent 85%
+  );
+  mask: radial-gradient(
+    ellipse 80% 75% at 8% 0%,
+    #000 20%,
+    rgba(0, 0, 0, 0.4) 55%,
+    transparent 85%
+  );
+}
+
+/* Edge of the inner pane, set a little behind the outer one. The cut, set
+   from script, removes it where the console stands. */
+.sw-light > .sw-pane-edge {
+  inset: var(--sw-pane-inset);
+  border-radius: calc(var(--sw-radius) - var(--sw-edge) - var(--sw-pane-inset));
+  box-shadow:
+    inset 0 -1px 0 rgba(255, 206, 150, 0.58),
+    inset 0 1px 0 rgba(176, 204, 238, 0.24),
+    inset 1px 0 0 rgba(255, 255, 255, 0.09),
+    inset -1px 0 0 rgba(255, 255, 255, 0.09);
+  -webkit-mask:
+    linear-gradient(#000 0 0),
+    linear-gradient(#000 0 0) var(--cut-x, 0) var(--cut-y, 0) /
+      var(--cut-w, 0) var(--cut-h, 0) no-repeat;
+  -webkit-mask-composite: xor;
+  mask:
+    linear-gradient(#000 0 0),
+    linear-gradient(#000 0 0) var(--cut-x, 0) var(--cut-y, 0) /
+      var(--cut-w, 0) var(--cut-h, 0) no-repeat;
+  mask-composite: exclude;
+}
+
+/* Earthlight on the metal margin around the player. */
+.console-dock-light {
+  position: absolute;
+  inset: 0 0 var(--dock-drop);
+  z-index: 2;
+  overflow: hidden;
+  padding: var(--dock-pad) var(--hole-x, var(--dock-pad)) var(--hole-b);
+  border-radius: var(--dock-radius) var(--dock-radius) 0 0;
+  pointer-events: none;
+  -webkit-mask-image: var(--opening-mask);
+  mask-image: var(--opening-mask);
+  -webkit-mask-repeat: no-repeat;
+  mask-repeat: no-repeat;
+  -webkit-mask-size: 100% 100%;
+  mask-size: 100% 100%;
+  mask-mode: luminance;
+}
+
+.console-dock-light > div {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+}
+
+.console-dock-light .sw-smudge {
+  display: none;
+}
+
+.console-dock-glare {
+  background: linear-gradient(
+    116deg,
+    rgba(255, 255, 255, 0) 2%,
+    rgba(255, 255, 255, 0.1) 11%,
+    rgba(255, 255, 255, 0.17) 18%,
+    rgba(255, 255, 255, 0.02) 18.5%,
+    rgba(255, 255, 255, 0) 22%
+  );
+}
+
+.console-dock-pane-edge {
+  box-shadow:
+    inset 0 1px 0 var(--glass-rim-cool),
+    inset 1px 0 0 rgba(255, 230, 200, 0.22),
+    inset -1px 0 0 rgba(255, 230, 200, 0.22);
+}
+
+/* The window's two thin glass lines (outer pane edge and inner pane edge),
+   continued up and around the console where it meets the glass. They stop
+   where the curved feet take over. */
+.console-dock-edge {
+  --edge-off: calc(var(--sw-edge) + 1px);
+  position: absolute;
+  top: calc(-1 * var(--edge-off));
+  right: calc(-1 * var(--edge-off));
+  bottom: calc(var(--dock-drop) + 2px + var(--sw-edge) + var(--dock-fillet));
+  left: calc(-1 * var(--edge-off));
+  z-index: 1;
+  border: 1px solid var(--glass-rim-warm);
+  border-bottom: 0;
+  border-radius: calc(var(--dock-radius) + var(--edge-off))
+    calc(var(--dock-radius) + var(--edge-off)) 0 0;
+  pointer-events: none;
+}
+
+.console-dock-edge-inner {
+  --edge-off: calc(var(--sw-edge) + var(--sw-pane-inset) + 1px);
+  border-color: rgba(255, 206, 150, 0.58);
+}
+
+.console-dock-player-wrap {
+  position: relative;
+  z-index: 3;
+  width: 100%;
+}
+
+.console-dock .console-dock-status {
+  z-index: 4;
+}
+
+/* Console: the sill rises around the media player. */
+.console-dock {
+  --dock-drop: calc(var(--sw-hull) - var(--hud-pad-b) - 2px);
+  --dock-fillet-size: calc(var(--dock-fillet) + var(--sw-edge) + 2px);
+  position: relative;
+  margin-top: calc(var(--sw-edge) + 4px);
+  --hole-r: calc(var(--dock-radius) - var(--dock-pad));
+  --hole-b: var(--dock-pad);
+  --hole-x: var(--dock-pad);
+  margin-inline: calc(-1 * var(--dock-pad));
+  /* Keep the whole pill above the window pane. The frame used to cross it. */
+  padding: var(--dock-pad) var(--hole-x)
+    calc(var(--dock-drop) + var(--hole-b));
+}
+
+/* Rounded only on top, by the player's own radius plus the margin. The
+   bottom runs straight into the screen frame. */
+.console-dock-body {
+  position: absolute;
+  inset: 0 0 var(--dock-drop);
+  border-radius: var(--dock-radius) var(--dock-radius) 0 0;
+  box-shadow:
+    0 -16px 24px -14px rgba(0, 0, 0, 0.7),
+    inset 0 1px 0 var(--sw-lip-color),
+    inset 1px 0 0 var(--sw-lip-color),
+    inset -1px 0 0 var(--sw-lip-color),
+    0 0 0 var(--sw-chamfer) var(--sw-chamfer-color),
+    0 0 0 var(--sw-edge) var(--sw-seal-color);
+  clip-path: inset(-40px -40px 0 -40px);
+  background: none;
+}
+
+/* Metal only in the margin. The opening matches the pill so the glass
+   refracts the window instead of a plate. */
+.console-dock-body::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  padding: var(--dock-pad) var(--hole-x, var(--dock-pad)) var(--hole-b);
+  pointer-events: none;
+  -webkit-mask-image: var(--opening-mask);
+  mask-image: var(--opening-mask);
+  -webkit-mask-repeat: no-repeat;
+  mask-repeat: no-repeat;
+  -webkit-mask-size: 100% 100%;
+  mask-size: 100% 100%;
+  mask-mode: luminance;
+}
+
+/* Concave corners blending the console into the frame. */
+.console-dock-fillet {
+  --fillet-at: 0 0;
+  position: absolute;
+  bottom: var(--dock-drop);
+  width: var(--dock-fillet-size);
+  height: var(--dock-fillet-size);
+  pointer-events: none;
+  /* Glass side: the two thin lines bend around the foot, then the seal. */
+  background: radial-gradient(
+    circle at var(--fillet-at),
+    transparent calc(var(--dock-fillet) - var(--sw-pane-inset) - 1px),
+    rgba(255, 206, 150, 0.58)
+      calc(var(--dock-fillet) - var(--sw-pane-inset) - 1px),
+    rgba(255, 206, 150, 0.58) calc(var(--dock-fillet) - var(--sw-pane-inset)),
+    transparent calc(var(--dock-fillet) - var(--sw-pane-inset)),
+    transparent calc(var(--dock-fillet) - 1px),
+    rgba(255, 222, 176, 0.92) calc(var(--dock-fillet) - 1px),
+    rgba(255, 222, 176, 0.92) calc(var(--dock-fillet) - 0.5px),
+    var(--sw-seal-color) calc(var(--dock-fillet) + 0.5px),
+    var(--sw-seal-color) calc(var(--dock-fillet) + var(--sw-seal) - 0.5px),
+    var(--sw-chamfer-color) calc(var(--dock-fillet) + var(--sw-seal) + 0.5px),
+    var(--sw-chamfer-color) calc(var(--dock-fillet) + var(--sw-edge) - 0.5px),
+    var(--sw-lip-color) calc(var(--dock-fillet) + var(--sw-edge) + 0.25px)
+  );
+}
+
+/* The metal outside the curve, with the same grain as the wall. */
+.console-dock-fillet::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  -webkit-mask: radial-gradient(
+    circle at var(--fillet-at),
+    transparent calc(var(--dock-fillet) + var(--sw-edge) + 0.75px),
+    #000 calc(var(--dock-fillet) + var(--sw-edge) + 1.5px)
+  );
+  mask: radial-gradient(
+    circle at var(--fillet-at),
+    transparent calc(var(--dock-fillet) + var(--sw-edge) + 0.75px),
+    #000 calc(var(--dock-fillet) + var(--sw-edge) + 1.5px)
+  );
+}
+
+.console-dock-fillet-left {
+  right: calc(100% - 2px);
+}
+
+.console-dock-fillet-right {
+  --fillet-at: 100% 0;
+  left: calc(100% - 2px);
+}
+
+/* Status light: a recessed slot that glows while a station is on air. */
+.console-dock-status {
+  position: absolute;
+  top: 6px;
+  left: 50%;
+  width: 36px;
+  height: 3px;
+  border-radius: 2px;
+  transform: translateX(-50%);
+  background: #08090b;
+  box-shadow:
+    inset 0 1px 1px rgba(0, 0, 0, 0.9),
+    0 1px 0 rgba(255, 255, 255, 0.07);
+  transition:
+    background 0.4s ease,
+    box-shadow 0.4s ease;
+}
+
+.console-dock-status[data-live="true"] {
+  background: var(--live);
+  box-shadow:
+    0 0 8px rgba(255, 107, 99, 0.7),
+    0 0 2px rgba(255, 107, 99, 0.9);
+}
+
+/* Same liquid glass as before the console: the tint stays light enough
+   that the refraction and the window show through the pill. */
+.console-dock .player-shell .liquid-glass {
+  background: rgba(4, 6, 10, 0.62);
+  border-color: rgba(255, 255, 255, 0.16);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.12),
+    inset 0 -4px 10px rgba(0, 0, 0, 0.08),
+    0 0 0 1px rgba(255, 220, 170, 0.55),
+    0 0 16px 2px rgba(255, 170, 90, 0.42);
+}
+
+/* Narrow screens: the console spans the whole sill. */
+@media (max-width: 639.98px) {
+  .console-dock {
+    margin-left: calc(var(--sw-hull) - 2px - var(--hud-pad-l));
+    margin-right: calc(var(--sw-hull) - 2px - var(--hud-pad-r));
+    padding-left: calc(var(--hud-pad-l) - var(--sw-hull) + 2px);
+    padding-right: calc(var(--hud-pad-r) - var(--sw-hull) + 2px);
+  }
+
+  .console-dock-body {
+    border-radius: 0;
+    box-shadow:
+      0 -16px 24px -14px rgba(0, 0, 0, 0.7),
+      inset 0 1px 0 var(--sw-lip-color),
+      0 0 0 var(--sw-chamfer) var(--sw-chamfer-color),
+      0 0 0 var(--sw-edge) var(--sw-seal-color);
+    clip-path: inset(-40px 0 0 0);
+  }
+
+  .console-dock-body::before,
+  .console-dock-light {
+    border-radius: 0;
+    padding-left: calc(var(--hud-pad-l) - var(--sw-hull) + 2px);
+    padding-right: calc(var(--hud-pad-r) - var(--sw-hull) + 2px);
+  }
+
+  .console-dock-edge {
+    right: calc(var(--sw-edge) + var(--dock-fillet) + 2px);
+    bottom: auto;
+    left: calc(var(--sw-edge) + var(--dock-fillet) + 2px);
+    height: 0;
+    border-width: 1px 0 0;
+    border-radius: 0;
+  }
+
+  .console-dock-fillet {
+    display: block;
+    bottom: calc(100% - 2px);
+  }
+
+  .console-dock-fillet-left {
+    --fillet-at: 100% 0;
+    right: auto;
+    left: 0;
+  }
+
+  .console-dock-fillet-right {
+    --fillet-at: 0 0;
+    right: 0;
+    left: auto;
+  }
+}
+
 .hud-overlay {
+  --hud-gap: 0.6rem;
+  --hud-inset: calc(var(--sw-hull) + var(--sw-edge) + var(--hud-gap));
+  --hud-pad-l: max(var(--hud-inset), env(safe-area-inset-left, 0px));
+  --hud-pad-r: max(var(--hud-inset), env(safe-area-inset-right, 0px));
+  --hud-pad-b: max(12px, env(safe-area-inset-bottom, 0px));
   position: absolute;
   inset: 0;
   z-index: 30;
@@ -912,10 +1437,10 @@ button {
   flex-direction: column;
   justify-content: space-between;
   gap: 0.6rem;
-  padding-top: max(0.6rem, env(safe-area-inset-top, 0px));
-  padding-right: max(0.6rem, env(safe-area-inset-right, 0px));
-  padding-bottom: max(0.6rem, env(safe-area-inset-bottom, 0px));
-  padding-left: max(0.6rem, env(safe-area-inset-left, 0px));
+  padding-top: max(var(--hud-inset), env(safe-area-inset-top, 0px));
+  padding-right: var(--hud-pad-r);
+  padding-bottom: var(--hud-pad-b);
+  padding-left: var(--hud-pad-l);
 }
 
 .hud-top {
@@ -2716,10 +3241,7 @@ select {
 
 @media (min-width: 640px) {
   .hud-overlay {
-    padding-top: max(1rem, env(safe-area-inset-top, 0px));
-    padding-right: max(1rem, env(safe-area-inset-right, 0px));
-    padding-bottom: max(1rem, env(safe-area-inset-bottom, 0px));
-    padding-left: max(1rem, env(safe-area-inset-left, 0px));
+    --hud-gap: 1rem;
   }
 
   .hud-bottom {
