@@ -129,7 +129,7 @@ export default function LiquidGlass({
             <feColorMatrix
               in="spec"
               type="saturate"
-              values="1.8"
+              values="4"
               result="specSat"
             />
             <feBlend in="refract" in2="specSat" mode="screen" />
@@ -144,8 +144,8 @@ export default function LiquidGlass({
           maps
             ? {
                 borderRadius: pill ? 999 : radius,
-                backdropFilter: `url(#${filterId}) blur(1px)`,
-                WebkitBackdropFilter: `url(#${filterId}) blur(1px)`,
+                backdropFilter: `url(#${filterId})`,
+                WebkitBackdropFilter: `url(#${filterId})`,
               }
             : { borderRadius: pill ? 999 : radius }
         }

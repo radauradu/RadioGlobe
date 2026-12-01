@@ -530,6 +530,19 @@ export default function HomePage({
         }}
       />
 
+      <div className="station-window" aria-hidden="true">
+        <div className="sw-ring sw-wall" />
+        <div className="sw-ring sw-lip" />
+        <div className="sw-ring sw-chamfer" />
+        <div className="sw-ring sw-seal" />
+        <div className="sw-glass" />
+      </div>
+      <div className="sw-light" aria-hidden="true">
+        <div className="sw-smudge" />
+        <div className="sw-glare" />
+        <div className="sw-pane-edge" />
+      </div>
+
       {directory.isLoading ? (
         <div className="loading-chip-host">
           <LoadingChip label="Loading radio stations…" />
